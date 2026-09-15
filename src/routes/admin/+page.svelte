@@ -242,9 +242,17 @@
 			</div>
 		</div>
 
-		<!-- Blank Placeholder Card (completely empty) for alignment -->
-		<div class="card card-placeholder">
-			<!-- Intentionally blank -->
+		<!-- Analysis Card -->
+		<div class="card card-blue">
+			<div class="card-header">
+				<span class="card-label">Analysis</span>
+			</div>
+			<div class="card-stats">
+				<span class="card-number">📊</span>
+			</div>
+			<div class="card-actions">
+				<a href="/admin/analysis">Manager / Draft / League</a>
+			</div>
 		</div>
 
 		<!-- Third Row-->
