@@ -36,7 +36,7 @@
       }
       
       if (videoId) {
-        return `https://www.youtube.com/embed/${videoId}?rel=0`;
+        return `https://www.youtube.com/embed/${videoId}?rel=0&cc_load_policy=0`;
       }
     }
     
