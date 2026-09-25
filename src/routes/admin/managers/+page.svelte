@@ -252,12 +252,12 @@
 				<div class="form-row">
 					<div class="form-group">
 						<label for="logo_url">Logo URL</label>
-						<input 
-							type="url" 
+						<input
+							type="text"
 							id="logo_url"
-							name="logo_url" 
+							name="logo_url"
 							bind:value={formLogoUrl}
-							placeholder="https://example.com/logo.jpg"
+							placeholder="/managers/name.png or https://example.com/logo.jpg"
 						/>
 					</div>
 					
