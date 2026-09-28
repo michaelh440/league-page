@@ -358,6 +358,13 @@
             saving = false;
         }
     }
+
+    // Start a hand-written summary (no AI generation): open the editor with an empty box.
+    function startManual() {
+        editMode = true;
+        showRefinement = false;
+        error = '';
+    }
     
     // ============================================
     // VIDEO GENERATION FUNCTIONS
@@ -761,8 +768,19 @@
         {/if}
     {/if}
     
+    <!-- Manual Entry -->
+    {#if !generatedSummary && !editMode}
+        <section class="card">
+            <div class="card-header">
+                <h2>Manual Summary</h2>
+            </div>
+            <p class="help-text">Write and save a summary by hand for {selectedSeason} Week {selectedWeek} — no AI generation or data import needed.</p>
+            <button on:click={startManual} class="btn btn-primary">✍️ Enter Summary Manually</button>
+        </section>
+    {/if}
+
     <!-- Generated Summary -->
-    {#if generatedSummary}
+    {#if generatedSummary || editMode}
         <section class="card summary-card">
             <div class="card-header">
                 <h2>Weekly Summary</h2>

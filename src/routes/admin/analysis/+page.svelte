@@ -52,6 +52,24 @@
 			icon: '🏆',
 			blurb: 'League-wide trends, records, and competitiveness.',
 			items: [
+				{
+					icon: '📊',
+					title: 'Season Review',
+					desc: 'Standings, points for/against, and regular / playoff / total splits by season — the live “Houston Points” tab.',
+					href: '/admin/analysis/league/season_review'
+				},
+				{
+					icon: '📈',
+					title: 'Week-over-Week Record',
+					desc: 'Standings movement by week — ranks, places moved, and the biggest risers and fallers.',
+					href: '/admin/analysis/league/wow_record'
+				},
+				{
+					icon: '📝',
+					title: 'Weekly AI Report',
+					desc: 'Assembles the AI-summary context doc: previous week’s summary, this week’s results, standings movement, and streaks.',
+					href: '/admin/analysis/league/ai_report'
+				},
 				{ icon: '📉', title: 'Parity & Competitiveness', desc: 'Score spread, blowouts, and how close the league is year to year.' },
 				{ icon: '🔥', title: 'Scoring Trends', desc: 'League-wide scoring by week, season, and position over time.' },
 				{ icon: '🥇', title: 'Dynasty Index', desc: 'All-time standings weighting championships, finishes, and longevity.' }

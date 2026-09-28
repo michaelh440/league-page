@@ -280,6 +280,8 @@
 			<div class="card-actions">
 				<a href="/admin/analysis/manager/manager_stats">Manager Analysis Charts</a>
 				<a href="/admin/analysis/drafts/current_season/performance">Current Season Draft Performance</a>
+				<a href="/admin/analysis/league/season_review">Weekly Summary</a>
+				<a href="/admin/analysis/league/wow_record">WoW Change</a>
 			</div>
 		</div>
 		
