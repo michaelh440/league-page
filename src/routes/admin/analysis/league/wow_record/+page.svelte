@@ -11,6 +11,66 @@
 	$: seasonYear = data.seasonYear;
 	$: hasDraft = data.hasDraft;
 
+	// Week-filtered standings table (client-side filter over all weeks' snapshots).
+	$: weeklyStandings = data.weeklyStandings ?? {};
+	let filterWeek;
+	$: if (weeks.length && (filterWeek == null || !weeks.includes(filterWeek))) filterWeek = weeks[weeks.length - 1];
+	$: weekStandings = weeklyStandings[filterWeek] ?? [];
+
+	// Generate the styled standings graphic (same look as the Standings Image tool) for the
+	// selected week and open it in a new tab, ready to screenshot.
+	const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const STANDINGS_CSS = `
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-gradient(135deg,#1e3c72 0%,#2a5298 50%,#7e22ce 100%);display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:100vh;padding:40px;}
+.container{background:rgba(0,0,0,0.85);border-radius:20px;padding:50px;box-shadow:0 20px 60px rgba(0,0,0,0.5);max-width:1400px;width:100%;border:3px solid #fbbf24;}
+.header{text-align:center;margin-bottom:40px;padding-bottom:30px;border-bottom:4px solid #fbbf24;}
+.title{font-size:64px;color:#fbbf24;text-transform:uppercase;letter-spacing:3px;text-shadow:3px 3px 6px rgba(0,0,0,0.8);}
+.standings-table{width:100%;}
+.standings-row{display:flex;align-items:center;padding:20px 30px;margin-bottom:12px;background:linear-gradient(90deg,rgba(59,130,246,0.2) 0%,rgba(59,130,246,0.05) 100%);border-left:5px solid #3b82f6;border-radius:10px;}
+.standings-row.top4{background:linear-gradient(90deg,rgba(251,191,36,0.25) 0%,rgba(251,191,36,0.05) 100%);border-left:5px solid #fbbf24;}
+.rank{font-size:48px;color:#fbbf24;font-weight:bold;width:100px;text-align:center;text-shadow:2px 2px 4px rgba(0,0,0,0.8);}
+.team-name{flex:1;font-size:36px;color:#fff;font-weight:bold;text-shadow:2px 2px 4px rgba(0,0,0,0.8);}
+.rank-change{font-size:32px;font-weight:bold;min-width:120px;text-align:center;text-shadow:2px 2px 4px rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;gap:8px;}
+.rank-change.positive{color:#10b981;}
+.rank-change.negative{color:#ef4444;}
+.rank-change.neutral{color:#6b7280;}
+.arrow{font-size:28px;}
+.record{font-size:42px;font-weight:bold;min-width:200px;text-align:right;text-shadow:2px 2px 4px rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:flex-end;gap:10px;}
+.wins{color:#10b981;}
+.losses{color:#ef4444;}
+.separator{color:#6b7280;}
+.trophy{font-size:40px;margin-right:20px;}`;
+
+	function standingsDocHtml(teams, title) {
+		const trophies = ['🏆', '🥈', '🥉', '🎖️'];
+		const rows = teams
+			.map((t, i) => {
+				const top4 = i < 4;
+				const trophy = top4 ? `<div class="trophy">${trophies[i]}</div>` : '';
+				const ch = t.change ?? 0;
+				let changeHTML;
+				if (ch > 0) changeHTML = `<div class="rank-change positive"><span class="arrow">▲</span><span>${ch}</span></div>`;
+				else if (ch < 0) changeHTML = `<div class="rank-change negative"><span class="arrow">▼</span><span>${Math.abs(ch)}</span></div>`;
+				else changeHTML = `<div class="rank-change neutral"><span>—</span></div>`;
+				return `<div class="standings-row${top4 ? ' top4' : ''}"><div class="rank">${t.rank}</div>${trophy}<div class="team-name">${esc(t.team_name)}</div>${changeHTML}<div class="record"><span class="wins">${t.wins}</span><span class="separator">-</span><span class="losses">${t.losses}</span></div></div>`;
+			})
+			.join('');
+		return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${STANDINGS_CSS}</style></head><body><div class="container"><div class="header"><div class="title">${esc(title)}</div></div><div class="standings-table">${rows}</div></div></body></html>`;
+	}
+
+	function generateStandingsImage() {
+		if (!weekStandings.length) return;
+		const win = window.open('', '_blank');
+		if (!win) {
+			alert('Allow pop-ups to open the standings graphic.');
+			return;
+		}
+		win.document.open();
+		win.document.write(standingsDocHtml(weekStandings, `${seasonYear} · Week ${filterWeek} Standings`));
+		win.document.close();
+	}
+
 	function onSeason(e) {
 		goto(`?season_id=${e.target.value}`, { noScroll: true, keepFocus: true });
 	}
@@ -136,6 +196,38 @@
 			</section>
 		</div>
 
+		<!-- Week-filtered standings -->
+		<section>
+			<h2>
+				Standings by Week
+				<label class="wkfilter"><span>Week</span>
+					<select bind:value={filterWeek}>
+						{#each weeks as w}<option value={w}>{w}</option>{/each}
+					</select>
+				</label>
+				<button class="genbtn" on:click={generateStandingsImage} disabled={!weekStandings.length}>🖼️ Generate Standings Image</button>
+			</h2>
+			<p class="note">Standings as of the selected week — rank, cumulative record, and that week's movement.</p>
+			<div class="scroll">
+				<table>
+					<thead>
+						<tr><th class="r">#</th><th>Team</th><th class="n">WoW Change</th><th class="n">W</th><th class="n">L</th></tr>
+					</thead>
+					<tbody>
+						{#each weekStandings as s}
+							<tr>
+								<td class="r rank">{s.rank}</td>
+								<td class="team">{s.team_name}</td>
+								<td class="n {chgClass(s.change)}">{s.change == null ? '—' : sdiff(s.change)}</td>
+								<td class="n">{s.wins}</td>
+								<td class="n">{s.losses}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</section>
+
 		<p class="prov">Ranks are cumulative regular-season standings after each week (wins, then points-for). Draft slot is the round-1 pick order.</p>
 	{/if}
 </div>
@@ -155,6 +247,11 @@
 	header p { margin:0; color:var(--soft); max-width:60ch; font-size:.92rem; }
 	.season { display:flex; flex-direction:column; gap:.25rem; font-size:.78rem; color:var(--faint); }
 	.season select { padding:.4rem .6rem; border:1px solid var(--line); border-radius:8px; font-size:.95rem; background:var(--surface); color:var(--ink); }
+	.wkfilter { display:inline-flex; align-items:center; gap:.4rem; font-size:.75rem; font-weight:500; color:var(--faint); margin-left:.6rem; }
+	.wkfilter select { padding:.2rem .5rem; border:1px solid var(--line); border-radius:6px; font-size:.9rem; background:var(--surface); color:var(--ink); }
+	.genbtn { margin-left:.6rem; border:none; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-radius:8px; padding:.4rem .8rem; font-size:.82rem; font-weight:600; cursor:pointer; }
+	.genbtn:hover { filter:brightness(1.05); }
+	.genbtn:disabled { opacity:.5; cursor:default; }
 
 	section { margin-top:2rem; }
 	section h2 { font-size:1.15rem; margin:0 0 .5rem; display:flex; align-items:baseline; gap:.5rem; }

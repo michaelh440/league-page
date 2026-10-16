@@ -58,23 +58,30 @@ export async function load({ url }) {
 
 		const weeks = [...new Set(games.map((g) => g.week))].sort((a, b) => a - b);
 
-		// Cumulative standings rank after each week (wins, then points-for).
+		// Cumulative standings rank after each week (wins, then points-for), plus a snapshot of
+		// each team's cumulative W-L at each week for the week-filtered standings table.
 		const cum = {};
-		teams.forEach((t) => (cum[t.manager_id] = { w: 0, pf: 0 }));
+		teams.forEach((t) => (cum[t.manager_id] = { w: 0, l: 0, pf: 0 }));
 		const rankByWeek = {}; // week -> { manager_id: rank }
+		const recByWeek = {}; // week -> { manager_id: {w,l} }
 		for (const wk of weeks) {
 			for (const g of games) {
 				if (g.week !== wk) continue;
 				const c = cum[g.mgr];
 				if (!c) continue;
 				if (g.pf > g.pa) c.w++;
+				else if (g.pf < g.pa) c.l++;
 				c.pf += g.pf;
 			}
 			const sorted = [...teams].sort(
 				(a, b) => cum[b.manager_id].w - cum[a.manager_id].w || cum[b.manager_id].pf - cum[a.manager_id].pf
 			);
 			rankByWeek[wk] = {};
-			sorted.forEach((t, i) => (rankByWeek[wk][t.manager_id] = i + 1));
+			recByWeek[wk] = {};
+			sorted.forEach((t, i) => {
+				rankByWeek[wk][t.manager_id] = i + 1;
+				recByWeek[wk][t.manager_id] = { w: cum[t.manager_id].w, l: cum[t.manager_id].l };
+			});
 		}
 
 		const lastWeek = weeks[weeks.length - 1];
@@ -119,7 +126,25 @@ export async function load({ url }) {
 			if (down) jumpsDown.push(down);
 		}
 
-		return { seasons, selectedSeasonId, seasonYear, weeks, rows, jumpsUp, jumpsDown, hasDraft };
+		// Per-week standings snapshot (rank, team, cumulative W-L through that week, WoW change)
+		// for the week-filtered table at the bottom of the page.
+		const weeklyStandings = {};
+		for (const wk of weeks) {
+			weeklyStandings[wk] = teams
+				.map((t) => {
+					const row = rows.find((r) => r.manager_id === t.manager_id);
+					return {
+						team_name: t.team_name,
+						rank: rankByWeek[wk][t.manager_id],
+						wins: recByWeek[wk][t.manager_id].w,
+						losses: recByWeek[wk][t.manager_id].l,
+						change: row ? row.changes[wk] : null
+					};
+				})
+				.sort((a, b) => a.rank - b.rank);
+		}
+
+		return { seasons, selectedSeasonId, seasonYear, weeks, rows, jumpsUp, jumpsDown, hasDraft, weeklyStandings };
 	} catch (error) {
 		console.error('Error loading WoW record:', error);
 		return { seasons: [], selectedSeasonId: null, weeks: [], rows: [], jumpsUp: [], jumpsDown: [], error: error.message };
