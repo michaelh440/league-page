@@ -4,6 +4,7 @@
 	export let data;
 	$: seasons = data.seasons ?? [];
 	$: weeks = data.weeks ?? [];
+	$: playoffWeeks = data.playoffWeeks ?? [];
 	$: selectedSeasonId = data.selectedSeasonId;
 	$: week = data.week;
 	$: report = data.report;
@@ -50,7 +51,7 @@
 				<span>Week</span>
 				<select on:change={onWeek}>
 					{#each weeks as w}
-						<option value={w} selected={w === week}>{w}</option>
+						<option value={w} selected={w === week}>{w}{playoffWeeks.includes(w) ? ' · Playoffs' : ''}</option>
 					{/each}
 				</select>
 			</label>
