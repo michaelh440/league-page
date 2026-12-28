@@ -13,9 +13,11 @@
 
 	// Week-filtered standings table (client-side filter over all weeks' snapshots).
 	$: weeklyStandings = data.weeklyStandings ?? {};
+	$: playoffWeeks = data.playoffWeeks ?? [];
 	let filterWeek;
 	$: if (weeks.length && (filterWeek == null || !weeks.includes(filterWeek))) filterWeek = weeks[weeks.length - 1];
 	$: weekStandings = weeklyStandings[filterWeek] ?? [];
+	$: isPlayoffWeek = playoffWeeks.includes(filterWeek);
 
 	// Generate the styled standings graphic (same look as the Standings Image tool) for the
 	// selected week and open it in a new tab, ready to screenshot.
@@ -67,7 +69,10 @@ body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-g
 			return;
 		}
 		win.document.open();
-		win.document.write(standingsDocHtml(weekStandings, `${seasonYear} · Week ${filterWeek} Standings`));
+		const title = isPlayoffWeek
+			? `${seasonYear} · Week ${filterWeek} Standings (Playoffs)`
+			: `${seasonYear} · Week ${filterWeek} Standings`;
+		win.document.write(standingsDocHtml(weekStandings, title));
 		win.document.close();
 	}
 
@@ -111,7 +116,7 @@ body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-g
 					<thead>
 						<tr>
 							<th class="r">#</th><th class="sticky">Team</th><th class="n">Draft</th>
-							{#each weeks as w}<th class="n">{w}</th>{/each}
+							{#each weeks as w}<th class="n" class:po={playoffWeeks.includes(w)} title={playoffWeeks.includes(w) ? `Week ${w} · Playoffs` : ''}>{w}</th>{/each}
 						</tr>
 					</thead>
 					<tbody>
@@ -136,7 +141,7 @@ body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-g
 			<div class="scroll">
 				<table class="matrix">
 					<thead>
-						<tr><th class="sticky">Team</th>{#each weeks as w}<th class="n">{w}</th>{/each}</tr>
+						<tr><th class="sticky">Team</th>{#each weeks as w}<th class="n" class:po={playoffWeeks.includes(w)} title={playoffWeeks.includes(w) ? `Week ${w} · Playoffs` : ''}>{w}</th>{/each}</tr>
 					</thead>
 					<tbody>
 						{#each rows as t}
@@ -202,12 +207,12 @@ body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-g
 				Standings by Week
 				<label class="wkfilter"><span>Week</span>
 					<select bind:value={filterWeek}>
-						{#each weeks as w}<option value={w}>{w}</option>{/each}
+						{#each weeks as w}<option value={w}>{w}{playoffWeeks.includes(w) ? ' · Playoffs' : ''}</option>{/each}
 					</select>
 				</label>
 				<button class="genbtn" on:click={generateStandingsImage} disabled={!weekStandings.length}>🖼️ Generate Standings Image</button>
 			</h2>
-			<p class="note">Standings as of the selected week — rank, cumulative record, and that week's movement.</p>
+			<p class="note">{isPlayoffWeek ? "Playoff week — rank follows the bracket placement so far (record frozen at the regular-season total)." : "Standings as of the selected week — rank, cumulative record, and that week's movement."}</p>
 			<div class="scroll">
 				<table>
 					<thead>
@@ -228,7 +233,7 @@ body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-g
 			</div>
 		</section>
 
-		<p class="prov">Ranks are cumulative regular-season standings after each week (wins, then points-for). Draft slot is the round-1 pick order.</p>
+		<p class="prov">Regular-season ranks are cumulative standings after each week (wins, then points-for). Playoff weeks (shaded columns) follow the bracket — each week ranks teams by placement so far, converging on the final standings. Draft slot is the round-1 pick order.</p>
 	{/if}
 </div>
 
@@ -267,6 +272,7 @@ body{font-family:'Arial Black','Arial Bold',Arial,sans-serif;background:linear-g
 	th.n, td.n { text-align:right; font-variant-numeric:tabular-nums; }
 	th.r, td.r { text-align:center; }
 	.matrix th.n, .matrix td.n { text-align:center; min-width:2.2rem; }
+	.matrix th.po { background:#eef1fb; color:#4a3f8a; }
 	.rank { font-weight:700; color:var(--faint); }
 	.team { font-weight:600; }
 	.matrix .team { min-width:9rem; }
